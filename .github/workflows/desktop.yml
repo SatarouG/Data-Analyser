@@ -1,0 +1,44 @@
+name: Build desktop installers
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build web UI
+        working-directory: frontend
+        run: npm ci && npm run build
+      - name: Package Python engine
+        shell: bash
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt pyinstaller
+          pyinstaller desktop_entry.py --name data-analyser-backend --noconfirm --onedir \
+            --add-data "../frontend/dist${{ matrix.os == 'windows-latest' && ';' || ':' }}frontend_dist" \
+            --collect-all sklearn --collect-all scipy --collect-all statsmodels --collect-all lightgbm \
+            --collect-all xgboost --collect-all optuna --collect-all reportlab --collect-all matplotlib \
+            --collect-all openpyxl --collect-all pyarrow --collect-all argon2 --collect-all anthropic \
+            --collect-submodules uvicorn --collect-submodules app --hidden-import email_validator
+          mkdir -p ../desktop/backend-bin
+          cp -R dist/data-analyser-backend/. ../desktop/backend-bin/
+      - name: Build installer
+        working-directory: desktop
+        run: npm install && npx electron-builder --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.os }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+            desktop/dist/*.AppImage
