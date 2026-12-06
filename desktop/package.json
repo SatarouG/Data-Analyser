@@ -1,0 +1,25 @@
+{
+  "name": "data-analyser-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Data Analyser - private desktop app",
+  "main": "main.js",
+  "author": "Your Company",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.yourcompany.dataanalyser",
+    "productName": "Data Analyser",
+    "files": ["main.js", "package.json"],
+    "extraResources": [{ "from": "backend-bin", "to": "backend-bin" }],
+    "win": { "target": "nsis" },
+    "mac": { "target": "dmg", "category": "public.app-category.business" },
+    "linux": { "target": "AppImage" }
+  }
+}
